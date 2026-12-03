@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.businessmanagement.dto.CustomerRequest;
 import com.businessmanagement.dto.CustomerResponse;
 import com.businessmanagement.service.CustomerService;
+import com.businessmanagement.service.impl.CustomerServiceImpl;
 
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,7 +34,9 @@ public class CustomerController {
 	
 	private static final Logger logger =
 	        LoggerFactory.getLogger(CustomerController.class);
-	private final CustomerService customerService;
+	
+	@Autowired
+	private CustomerService customerService;
 	
 	public CustomerController (CustomerService customerService) {
 		this.customerService = customerService;

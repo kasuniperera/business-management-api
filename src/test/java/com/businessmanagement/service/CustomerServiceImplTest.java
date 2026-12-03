@@ -24,15 +24,16 @@ import com.businessmanagement.exception.CustomerNotFoundException;
 import com.businessmanagement.exception.DuplicateEmailException;
 import com.businessmanagement.exception.DuplicatePhoneException;
 import com.businessmanagement.repository.CustomerRepository;
+import com.businessmanagement.service.impl.CustomerServiceImpl;
 
 @ExtendWith(MockitoExtension.class)
-public class CustomerServiceTest {
+public class CustomerServiceImplTest {
 
 	@Mock
     private CustomerRepository customerRepository;
 
     @InjectMocks
-    private CustomerService customerService;
+    private CustomerServiceImpl customerService;
 
     @Test
     void shouldCreateCustomer() {
