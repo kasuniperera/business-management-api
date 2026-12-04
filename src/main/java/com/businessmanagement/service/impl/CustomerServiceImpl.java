@@ -4,6 +4,8 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import com.businessmanagement.dto.CustomerRequest;
@@ -69,15 +71,14 @@ public class CustomerServiceImpl implements CustomerService{
 	}
 	
 	@Override
-	public List<CustomerResponse> getAllCustomerResponse(){
+	public Page<CustomerResponse> getAllCustomerResponse(Pageable pageable){
 		logger.info("Fetching all customers");
-		return customerRepository.findAll()
-				.stream()
-				.map(customer -> new CustomerResponse(
-						customer.getId(),
-						customer.getName(),
-						customer.getEmail(),
-						customer.getPhone())).toList();
+		Page<Customer> customerPage =  customerRepository.findAll(pageable);
+		return customerPage.map(customer -> new CustomerResponse(
+				customer.getId(),
+				customer.getName(),
+				customer.getEmail(),
+				customer.getPhone()));
 	}
 	
 	@Override
@@ -124,5 +125,25 @@ public class CustomerServiceImpl implements CustomerService{
 		
 		customerRepository.delete(customer);
 		logger.info("Customer deleted successfully. Customer ID: {}", id);
+	}
+	
+	@Override
+	public Page<CustomerResponse> searchCustomersByName(String name,Pageable pageble) {
+	    Page<Customer> customerPage=customerRepository.findByNameContainingIgnoreCase(name,pageble);
+	    return customerPage.map(customer-> new CustomerResponse(
+	    		customer.getId(),
+	    		customer.getName(),
+	    		customer.getEmail(),
+	    		customer.getPhone()));
+	}
+
+	@Override
+	public Page<CustomerResponse> searchCustomersByEmail(String email,Pageable pageable) {
+	    Page<Customer> customerPage=customerRepository.findByEmailContainingIgnoreCase(email,pageable);
+	    return customerPage.map(customer -> new CustomerResponse(
+	    		customer.getId(),
+	    		customer.getName(),
+	    		customer.getEmail(),
+	    		customer.getPhone()));
 	}
 }

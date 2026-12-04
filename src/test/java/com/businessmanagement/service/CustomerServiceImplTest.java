@@ -16,6 +16,10 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 
 import com.businessmanagement.dto.CustomerRequest;
 import com.businessmanagement.dto.CustomerResponse;
@@ -75,15 +79,25 @@ public class CustomerServiceImplTest {
 
         customer.setId(1L);
 
-        when(customerRepository.findAll())
-                .thenReturn(List.of(customer));
+        Pageable pageable = PageRequest.of(0, 10);
 
-        List<CustomerResponse> response = customerService.getAllCustomerResponse();
+        Page<Customer> customerPage = new PageImpl<>(
+                List.of(customer),
+                pageable,
+                1
+        );
 
-        assertEquals(1, response.size());
-        assertEquals("Kasun Perera", response.get(0).getName());
+        when(customerRepository.findAll(pageable))
+                .thenReturn(customerPage);
 
-        verify(customerRepository).findAll();
+        Page<CustomerResponse> response =
+                customerService.getAllCustomerResponse(pageable);
+
+        assertEquals(1, response.getContent().size());
+        assertEquals("Kasun Perera", response.getContent().get(0).getName());
+        assertEquals(1, response.getTotalElements());
+
+        verify(customerRepository).findAll(pageable);
     }
     
     @Test
@@ -211,5 +225,77 @@ public class CustomerServiceImplTest {
                 () -> customerService.deleteCustomer(9999L));
 
         verify(customerRepository, never()).delete(any(Customer.class));
+    }
+    
+    @Test
+    void shouldSearchCustomersByName() {
+
+        Customer customer = new Customer(
+                "Kasun Perera",
+                "kasun@gmail.com",
+                "0771234567"
+        );
+
+        customer.setId(1L);
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Customer> customerPage = new PageImpl<>(
+                List.of(customer),
+                pageable,
+                1
+        );
+
+        when(customerRepository.findByNameContainingIgnoreCase(
+                "Kasun", pageable))
+                .thenReturn(customerPage);
+
+        Page<CustomerResponse> response =
+                customerService.searchCustomersByName("Kasun", pageable);
+
+        assertEquals(1, response.getContent().size());
+        assertEquals(1L, response.getContent().get(0).getId());
+        assertEquals("Kasun Perera", response.getContent().get(0).getName());
+        assertEquals("kasun@gmail.com", response.getContent().get(0).getEmail());
+        assertEquals(1, response.getTotalElements());
+
+        verify(customerRepository).findByNameContainingIgnoreCase(
+                "Kasun", pageable);
+    }
+    
+    @Test
+    void shouldSearchCustomersByEmail() {
+
+        Customer customer = new Customer(
+                "Kasun Perera",
+                "kasun@gmail.com",
+                "0771234567"
+        );
+
+        customer.setId(1L);
+
+        Pageable pageable = PageRequest.of(0, 10);
+
+        Page<Customer> customerPage = new PageImpl<>(
+                List.of(customer),
+                pageable,
+                1
+        );
+
+        when(customerRepository.findByEmailContainingIgnoreCase(
+                "gmail", pageable))
+                .thenReturn(customerPage);
+
+        Page<CustomerResponse> response =
+                customerService.searchCustomersByEmail("gmail", pageable);
+
+        assertEquals(1, response.getContent().size());
+        assertEquals(1L, response.getContent().get(0).getId());
+        assertEquals("Kasun Perera", response.getContent().get(0).getName());
+        assertEquals("kasun@gmail.com", response.getContent().get(0).getEmail());
+        assertEquals(1, response.getTotalElements());
+
+        verify(customerRepository).findByEmailContainingIgnoreCase(
+                "gmail", pageable);
     }
 }

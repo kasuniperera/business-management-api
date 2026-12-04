@@ -19,6 +19,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -49,13 +53,20 @@ public class CustomerControllerTest {
                 "0771234567"
         );
 
-        when(customerService.getAllCustomerResponse())
-                .thenReturn(List.of(customer));
+        Page<CustomerResponse> customerPage = new PageImpl<>(
+        		List.of(customer),
+        		PageRequest.of(0, 10),
+        		1);
+        
+        when(customerService.getAllCustomerResponse(any(Pageable.class)))
+                .thenReturn(customerPage);
 
-        mockMvc.perform(get("/api/customers"))
+        mockMvc.perform(get("/api/customers?page=0&size=10"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
-                .andExpect(jsonPath("$[0].name").value("Kasun Perera"));
+                .andExpect(jsonPath("$.content[0].name").value("Kasun Perera"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
     }
     
     @Test
@@ -225,5 +236,75 @@ public class CustomerControllerTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message")
                         .value("Customer not found with id: 9999"));
+    }
+    
+    @Test
+    void shouldSearchCustomersByName() throws Exception {
+
+        CustomerResponse customer = new CustomerResponse(
+                1L,
+                "Kasun Perera",
+                "kasun@gmail.com",
+                "0771234567"
+        );
+
+        Page<CustomerResponse> customerPage = new PageImpl<>(
+                List.of(customer),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(customerService.searchCustomersByName(
+                org.mockito.ArgumentMatchers.eq("Kasun"),
+                any(Pageable.class)))
+                .thenReturn(customerPage);
+
+        mockMvc.perform(get("/api/customers/search/name")
+                .param("name", "Kasun")
+                .param("page", "0")
+                .param("size", "10")
+                .param("sort", "name,asc"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Kasun Perera"))
+                .andExpect(jsonPath("$.content[0].email").value("kasun@gmail.com"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
+    }
+    
+    @Test
+    void shouldSearchCustomersByEmail() throws Exception {
+
+        CustomerResponse customer = new CustomerResponse(
+                1L,
+                "Kasun Perera",
+                "kasun@gmail.com",
+                "0771234567"
+        );
+
+        Page<CustomerResponse> customerPage = new PageImpl<>(
+                List.of(customer),
+                PageRequest.of(0, 10),
+                1
+        );
+
+        when(customerService.searchCustomersByEmail(
+                org.mockito.ArgumentMatchers.eq("gmail"),
+                any(Pageable.class)))
+                .thenReturn(customerPage);
+
+        mockMvc.perform(get("/api/customers/search/email")
+                .param("email", "gmail")
+                .param("page", "0")
+                .param("size", "10")
+                .param("sort", "email,asc"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.content[0].id").value(1))
+                .andExpect(jsonPath("$.content[0].name").value("Kasun Perera"))
+                .andExpect(jsonPath("$.content[0].email").value("kasun@gmail.com"))
+                .andExpect(jsonPath("$.totalElements").value(1))
+                .andExpect(jsonPath("$.totalPages").value(1));
     }
 }

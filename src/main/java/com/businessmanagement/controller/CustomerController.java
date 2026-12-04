@@ -4,7 +4,10 @@ import java.util.List;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -14,10 +17,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.businessmanagement.dto.CustomerRequest;
 import com.businessmanagement.dto.CustomerResponse;
+import com.businessmanagement.entity.Customer;
 import com.businessmanagement.service.CustomerService;
 import com.businessmanagement.service.impl.CustomerServiceImpl;
 
@@ -59,10 +64,9 @@ public class CustomerController {
 	@ApiResponses(value = {
 		    @ApiResponse(responseCode = "200", description = "Customers retrieved successfully")
 		})
-	public ResponseEntity<List<CustomerResponse>> getAllCustomers(){
+	public ResponseEntity<Page<CustomerResponse>> getAllCustomers(@ParameterObject Pageable pageable){
 		logger.info("Received request to retrieve all customers");
-		List<CustomerResponse> customers = customerService.getAllCustomerResponse();
-		return ResponseEntity.ok(customers);
+		return ResponseEntity.ok(customerService.getAllCustomerResponse(pageable));
 	}
 	
 	@PutMapping("/{id}")
@@ -88,6 +92,22 @@ public class CustomerController {
 		logger.info("Received request to delete customer with ID: {}", id);
 		customerService.deleteCustomer(id);
 		return ResponseEntity.noContent().build();
+	}
+	
+	@GetMapping("/search/name")
+	public ResponseEntity<Page<CustomerResponse>> searchCustomersByName(
+	        @RequestParam String name,@ParameterObject Pageable pageable) {
+	    return ResponseEntity.ok(
+	            customerService.searchCustomersByName(name,pageable)
+	    );
+	}
+
+	@GetMapping("/search/email")
+	public ResponseEntity<Page<CustomerResponse>> searchCustomersByEmail(
+	        @RequestParam String email,@ParameterObject Pageable pageable) {
+	    return ResponseEntity.ok(
+	            customerService.searchCustomersByEmail(email,pageable)
+	    );
 	}
 
 }
